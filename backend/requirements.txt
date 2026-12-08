@@ -1,0 +1,5 @@
+# Backend dependencies (install inside backend/.venv)
+fastapi==0.165.2   # web framework: routes, request validation, /docs page
+uvicorn==0.56.0    # server process that runs the FastAPI app
+pytest==9.2.0      # test runner
+httpx2==2.18.1     # HTTP client used by FastAPI's TestClient in the tests
