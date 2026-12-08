@@ -43,6 +43,7 @@ python3 -c "import sqlite3; print(sqlite3.sqlite_version)"
 ## 2. One-time setup
 
 Run these in Terminal from the project folder (the folder that contains this README).
+New to Terminal? Follow `docs/mac-walkthrough.md` instead, which explains every step.
 
 **Backend**
 
@@ -164,6 +165,7 @@ npm run build
 | Seed, reset and inspect commands | `backend/app/seed.py`, `reset.py`, `show.py` |
 | Tests | `backend/tests/` |
 | Notes (requirements, progress, test results) | `docs/` |
+| Step-by-step Mac guide for beginners | `docs/mac-walkthrough.md` |
 
 ## 7. API so far
 

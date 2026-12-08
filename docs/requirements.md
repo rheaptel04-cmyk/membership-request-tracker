@@ -1,33 +1,29 @@
 # Requirements
 
-> **DRAFT — rewrite in your own words.** Claude wrote this starting point from the assignment.
-> Replace the wording with your own before submitting, and delete this note.
+> **DRAFT in plain words. Change anything that does not sound like you, then delete this note.**
 
 ## The staff problem (3 sentences)
 
-The membership services team tracks member requests across email threads and spreadsheets, so
-nobody has one reliable place to see what is still open. Because of that it is hard to tell who
-is responsible for a request and easy for a request to be forgotten or handled twice. Staff need
-one shared tracker that shows every request's status and owner, and records how each one was
-resolved.
+Right now the membership team keeps track of member requests in emails and spreadsheets.
+That makes it hard to see which requests are still open and who is working on each one.
+This app gives them one place to log a request, give it to a staff member, and close it
+with a note saying how it was solved.
 
 ## Acceptance criteria
 
-1. **Valid submission.** Given member reference `M100`, category `Contact update` and summary
-   `Change email address`, when I submit the form, the request is saved with a new ID, status
-   Open, no owner and no resolution note, and it appears at the top of the list.
-2. **Invalid submission.** Given a summary that is only spaces (or a member reference longer
-   than 20 characters, or a category not in the list), when I submit, the API answers 422, I see
-   a readable error message, my typed values stay in the form, and no record is saved.
-3. **Assignment.** Given an Open request, when I choose a staff member (or Unassigned) and save,
-   the list and detail view show that owner name (or "Unassigned"). Choosing an owner that does
-   not exist is rejected.
-4. **Invalid closure.** Given an Open request, when I try to close it with an empty or
-   spaces-only resolution note, it is rejected, the request stays Open and its owner does not
-   change. Trying to close a request that is already Closed is rejected with 409.
-5. **List and persistence.** When I filter by Open, Closed or All, I see only matching requests,
-   newest first. After I refresh the browser or restart the backend, all saved requests and
-   their notes are still there.
+1. **Creating a request works.** If I fill in member M100, pick "Contact update" and type a
+   short summary, the request is saved with a new ID. It starts as Open, with no one assigned
+   and no resolution note.
+2. **A bad request is refused (invalid submission).** If the summary is empty or only spaces,
+   the request is not saved. I see an error message and what I typed is still in the form.
+3. **Assigning works.** I can give an Open request to Alex, Jamie or Morgan, or set it back to
+   Unassigned. A staff member that does not exist is refused.
+4. **A bad closure is refused (invalid closure).** If I try to close a request without a
+   resolution note (or with only spaces), it stays Open and nothing changes. A request that is
+   already Closed cannot be closed again.
+5. **The list is right and nothing gets lost.** The Open, Closed and All filters show only the
+   matching requests, newest first. After I refresh the page or restart the app, my requests
+   are still there.
 
 ## Screen sketch (text)
 

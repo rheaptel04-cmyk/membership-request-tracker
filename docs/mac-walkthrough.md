@@ -1,0 +1,95 @@
+# Running the project on my Mac (step by step)
+
+You only do Part A once. After that, use Part C every time.
+
+## Part A: check your tools (once)
+
+1. Open **Terminal**: press `Cmd + Space`, type `Terminal`, press Enter.
+2. Paste this and press Enter:
+
+   ```bash
+   python3 --version
+   ```
+
+   You need **Python 3.11 or higher**. If it shows 3.9, says "command not found", or a box pops up
+   asking to install developer tools, install Python from <https://www.python.org/downloads/macos/>
+   (click the big yellow download button, open the file, click through the installer). Then quit
+   Terminal (`Cmd + Q`), open it again and repeat this step.
+3. Paste this and press Enter:
+
+   ```bash
+   node --version
+   ```
+
+   You need **v20.19 or higher**. If it is lower or "command not found", install the **LTS**
+   version from <https://nodejs.org/>, then quit and reopen Terminal.
+
+## Part B: get the code and install (once)
+
+1. Go to <https://github.com/rheaptel04-cmyk/membership-request-tracker>, click the green
+   **Code** button, then **Download ZIP**.
+2. Open your **Downloads** folder and double-click the ZIP. You get a folder called
+   `membership-request-tracker-main`.
+3. In Terminal, paste these lines and press Enter. It takes a minute or two.
+
+   ```bash
+   cd ~/Downloads/membership-request-tracker-main/backend
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   python -m app.seed
+   python -m pytest
+   ```
+
+   The last line should end with **38 passed**.
+4. Open a **second** Terminal window with `Cmd + N`, then paste:
+
+   ```bash
+   cd ~/Downloads/membership-request-tracker-main/frontend
+   npm install
+   ```
+
+## Part C: start the app (every time)
+
+1. **Window 1 (backend):**
+
+   ```bash
+   cd ~/Downloads/membership-request-tracker-main/backend
+   source .venv/bin/activate
+   uvicorn app.main:app --reload --port 8000
+   ```
+
+   Leave it running. You should see `Using database: /Users/.../data/tracker.db`.
+2. **Window 2 (frontend):**
+
+   ```bash
+   cd ~/Downloads/membership-request-tracker-main/frontend
+   npm run dev
+   ```
+
+   Leave it running too.
+3. Open <http://localhost:5173> in your browser. It should say **Backend says: ok**.
+4. Open <http://127.0.0.1:8000/docs> to try the API.
+5. To stop: click each Terminal window and press `Ctrl + C`.
+
+## Part D: the checks to see with your own eyes
+
+- **Network tab:** at <http://localhost:5173> press `Cmd + Option + I`, click **Network**, click
+  **Check again** on the page, then click `health` in the list. Look at the URL, the status (200)
+  and the **Response**.
+- **Backend down:** press `Ctrl + C` in Window 1, click **Check again**: you see an error message.
+  Run `uvicorn app.main:app --reload --port 8000` again, click **Check again**: it says ok again.
+- **Your own record:** in `/docs`, open **POST /api/requests**, click **Try it out**, paste
+  `{"member_ref": "M100", "category": "Contact update", "summary": "Change email address"}`,
+  click **Execute**. Note the ID it gives you (7 on a fresh database).
+- **Proof it is saved:** stop the backend, start it again, and in a third window run:
+
+  ```bash
+  cd ~/Downloads/membership-request-tracker-main/backend
+  source .venv/bin/activate
+  python -m app.show 7
+  ```
+
+  It prints where the database file is and your record.
+
+Then tick the "Seen on my Mac" column in `docs/test-results.md`.
