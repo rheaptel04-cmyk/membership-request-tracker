@@ -32,7 +32,7 @@ Installed packages and their exact versions:
 
 - Backend (`backend/requirements.txt`): fastapi 0.165.2, uvicorn 0.56.0, pytest 9.2.0, httpx2 2.18.1
 - Frontend (`frontend/package.json`, locked in `frontend/package-lock.json`): react 19.3.1,
-  react-dom 19.3.1, vite 8.4.1, @vitejs/plugin-react 6.3
+  react-dom 19.3.1, vite 8.4.1, @vitejs/plugin-react 6.3.1
 
 Python's `sqlite3` module is part of Python itself, so there is nothing extra to install. Check it with:
 
