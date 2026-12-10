@@ -63,9 +63,9 @@ with a note saying how it was solved.
 | 1 | Setup: folders, Git, Python venv, React + Vite, health endpoint and page, README | 1 | Done |
 | 2 | Database: tables, constraints, seed and reset commands | 2 | Done |
 | 3 | Create/list API: owners, create, list with status filter, detail | 2 | Done |
-| 4 | React screens: form and list with status filter | 3 | To do |
-| 5 | React screens: detail view | 3 | To do |
-| 6 | Assign/close: owner and close endpoints, detail view controls, decisions.md note | 4 | To do |
-| 7 | SQL practice: queries A to E, rollback, INSERT and DELETE exercises | 5 | To do |
+| 4 | React screens: form and list with status filter | 3 | Done |
+| 5 | React screens: detail view | 3 | Done |
+| 6 | Assign/close: owner and close endpoints, detail view controls, decisions.md note | 4 | Done |
+| 7 | SQL practice: queries A to E, rollback, INSERT and DELETE exercises | 5 | Done |
 | 8 | Verification: full pytest suite, browser checks, one bug investigation | 6 | To do |
 | 9 | Later change: Normal/Urgent priority with a safe schema upgrade | 7 | To do |

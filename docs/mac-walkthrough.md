@@ -41,7 +41,7 @@ You only do Part A once. After that, use Part C every time.
    python -m pytest
    ```
 
-   The last line should end with **38 passed**.
+   The last line should end with **73 passed**.
 4. Open a **second** Terminal window with `Cmd + N`, then paste:
 
    ```bash
@@ -68,17 +68,25 @@ You only do Part A once. After that, use Part C every time.
    ```
 
    Leave it running too.
-3. Open <http://localhost:5173> in your browser. It should say **Backend says: ok**.
+3. Open <http://localhost:5173> in your browser. You should see the **New request** form and the
+   **Requests** list with the 6 practice requests.
 4. Open <http://127.0.0.1:8000/docs> to try the API.
 5. To stop: click each Terminal window and press `Ctrl + C`.
 
 ## Part D: the checks to see with your own eyes
 
-- **Network tab:** at <http://localhost:5173> press `Cmd + Option + I`, click **Network**, click
-  **Check again** on the page, then click `health` in the list. Look at the URL, the status (200)
-  and the **Response**.
-- **Backend down:** press `Ctrl + C` in Window 1, click **Check again**: you see an error message.
-  Run `uvicorn app.main:app --reload --port 8000` again, click **Check again**: it says ok again.
+- **Network tab:** at <http://localhost:5173> press `Cmd + Option + I`, click **Network**, then
+  create a request in the form. Click the `requests` line with method POST. Look at the
+  **Payload** (what React sent), the status (201) and the **Response** (the saved request with its ID).
+- **Backend down:** press `Ctrl + C` in Window 1, fill in the form and click **Submit**: you see an
+  error message and your typing is still there. Run `uvicorn app.main:app --reload --port 8000`
+  again and click **Submit** again: it saves.
+- **Assign and close (Stage 4):** click **View** on your request. Pick an owner, **Save owner**;
+  pick **Unassigned**, **Save owner**; type a resolution note, **Close request**. Refresh the page:
+  it is still Closed and the controls are greyed out. Try closing with only spaces: you get an error.
+- **SQL practice (Stage 5):** in a third window run `python -m app.practice run` from `backend/`
+  (with `source .venv/bin/activate` first), or type the queries yourself as explained in
+  `docs/sql-practice.md`.
 - **Your own record:** in `/docs`, open **POST /api/requests**, click **Try it out**, paste
   `{"member_ref": "M100", "category": "Contact update", "summary": "Change email address"}`,
   click **Execute**. Note the ID it gives you (7 on a fresh database).
