@@ -10,7 +10,6 @@ body {
 }
 
 main {
-  max-width: 720px;
   margin: 2rem auto;
   padding: 0 1rem;
 }
@@ -30,6 +29,126 @@ button {
   cursor: pointer;
 }
 
+
+main {
+  max-width: 960px;
+}
+
+section {
+  background: #fff;
+  border: 1px solid #d9dde3;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin: 0.6rem 0 0.2rem;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #9aa5b1;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+
+input,
+textarea {
+  width: 100%;
+}
+
+form button[type='submit'] {
+  margin-top: 0.75rem;
+  margin-left: 0;
+}
+
+form select + button[type='submit'] {
+  margin-left: 0.5rem;
+}
+
+:focus-visible {
+  outline: 3px solid #2f6fdf;
+  outline-offset: 2px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.75rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid #e4e7eb;
+}
+
+tr.selected {
+  background: #eaf1fd;
+}
+
+.badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.badge.open {
+  background: #e3f4e8;
+  color: #1b6e3a;
+}
+
+.badge.closed {
+  background: #e4e7eb;
+  color: #3e4c59;
+}
+
+.detail dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.detail dt {
+  font-weight: 600;
+}
+
+.detail dd {
+  margin: 0;
+}
+
+.note {
+  color: #52606d;
+}
+
+button.link {
+  background: none;
+  border: none;
+  color: #2f6fdf;
+  text-decoration: underline;
+  padding: 0;
+}
+
 button:disabled {
-  cursor: progress;
+  cursor: not-allowed;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }

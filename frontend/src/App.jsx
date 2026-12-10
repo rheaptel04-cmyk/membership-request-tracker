@@ -1,54 +1,84 @@
-import { useEffect, useState } from 'react'
-import { getHealth } from './api.js'
+import { useCallback, useEffect, useState } from 'react'
+import { getOwners, getRequests } from './api.js'
+import RequestForm from './components/RequestForm.jsx'
+import RequestList from './components/RequestList.jsx'
+import RequestDetail from './components/RequestDetail.jsx'
 
-// Stage 1 page: calls GET /api/health and shows the live response, or a failure message.
+// The whole page. App holds the state that several parts share:
+// - statusFilter: All, Open or Closed (kept when the list refreshes)
+// - requests: the list rows, fetched from GET /api/requests
+// - selectedId: which request the detail view shows
+// - owners: the staff list for the owner dropdown, fetched once from GET /api/owners
 export default function App() {
-  const [health, setHealth] = useState(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [requests, setRequests] = useState([])
+  const [listLoading, setListLoading] = useState(true)
+  const [listError, setListError] = useState('')
+  const [selectedId, setSelectedId] = useState(null)
+  const [owners, setOwners] = useState([])
+  const [ownersError, setOwnersError] = useState('')
 
-  // Ask the backend for its health again when the "Check again" button is clicked.
-  async function loadHealth() {
+  // Fetch the list again from the API, using the current filter.
+  const loadRequests = useCallback(async () => {
+    setListLoading(true)
+    setListError('')
     try {
-      setHealth(await getHealth())
+      setRequests(await getRequests(statusFilter))
     } catch (err) {
-      setHealth(null)
-      setError(err.message)
+      setListError(err.message)
     } finally {
-      setLoading(false)
+      setListLoading(false)
     }
-  }
+  }, [statusFilter])
 
-  function checkAgain() {
-    setLoading(true)
-    setError('')
-    loadHealth()
-  }
-
-  // Runs once when the page first loads.
+  // Runs on first load and every time the filter changes.
   useEffect(() => {
-    getHealth()
-      .then(setHealth, (err) => setError(err.message))
-      .finally(() => setLoading(false))
-  }, [])
+    loadRequests()
+  }, [loadRequests])
+
+  function loadOwners() {
+    setOwnersError('')
+    getOwners().then(setOwners, (err) => setOwnersError(err.message))
+  }
+
+  // Runs once on first load.
+  useEffect(loadOwners, [])
+
+  // After a new request is saved: refresh the list and show the new request in the detail view.
+  function handleCreated(saved) {
+    loadRequests()
+    setSelectedId(saved.request_id)
+  }
 
   return (
     <main>
       <h1>Membership Request Tracker</h1>
-      <section aria-live="polite">
-        <h2>Backend status</h2>
-        {loading && <p>Checking the backend…</p>}
-        {!loading && error && <p className="error">{error}</p>}
-        {!loading && health && (
-          <div className="ok">
-            <p>Backend says: <strong>{health.status}</strong></p>
-            <p>Server time (UTC): {health.server_time}</p>
-          </div>
-        )}
-        <button type="button" onClick={checkAgain} disabled={loading}>
-          Check again
-        </button>
-      </section>
+      <p className="note">Practice app with fictional members and staff.</p>
+
+      <RequestForm onCreated={handleCreated} />
+
+      <RequestList
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        requests={requests}
+        loading={listLoading}
+        error={listError}
+        onRetry={loadRequests}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+      />
+
+      {selectedId !== null && (
+        <RequestDetail
+          key={selectedId}
+          requestId={selectedId}
+          owners={owners}
+          ownersError={ownersError}
+          onRetryOwners={loadOwners}
+          onChanged={loadRequests}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
     </main>
   )
 }
