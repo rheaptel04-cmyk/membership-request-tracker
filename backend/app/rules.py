@@ -6,7 +6,7 @@ If a check fails, FastAPI answers 422 and nothing is saved.
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, StrictInt, StringConstraints
 
 CATEGORIES = ("Contact update", "Membership question", "Document request")
 STATUSES = ("Open", "Closed")
@@ -17,6 +17,7 @@ StatusFilter = Literal["Open", "Closed"]
 # strip_whitespace trims first, so "   " becomes "" and then fails min_length=1.
 MemberRef = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 Summary = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+ResolutionNote = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class RequestCreate(BaseModel):
@@ -31,3 +32,24 @@ class RequestCreate(BaseModel):
     member_ref: MemberRef
     category: Category
     summary: Summary
+
+
+class OwnerUpdate(BaseModel):
+    """Body of PATCH /api/requests/{id}/owner.
+
+    owner_id must be sent: a whole number (an owner) or null (Unassigned).
+    StrictInt refuses "1", 1.5 or true, so only a real integer counts. Whether that
+    owner exists is checked against the database in main.py (unknown owner -> 422).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    owner_id: StrictInt | None
+
+
+class CloseRequest(BaseModel):
+    """Body of POST /api/requests/{id}/close: a resolution note, 1-500 characters after trimming."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    resolution_note: ResolutionNote

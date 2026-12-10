@@ -124,6 +124,13 @@ def list_requests(status=None):
     return [dict(row) for row in rows]
 
 
+def owner_exists(owner_id):
+    """True if an owner with this ID is in the owners table."""
+    with connect() as conn:
+        row = conn.execute("SELECT 1 FROM owners WHERE owner_id = ?", (owner_id,)).fetchone()
+    return row is not None
+
+
 def get_request(request_id):
     """Return one request as a dict, or None if the ID does not exist."""
     with connect() as conn:
@@ -152,6 +159,40 @@ def insert_request(member_ref, category, summary):
         conn.commit()
         new_id = cursor.lastrowid
     return get_request(new_id)
+
+
+def update_owner(request_id, owner_id):
+    """Set (or clear, with None) the owner of an Open request.
+
+    The WHERE clause only matches an Open request, so a Closed one is never changed.
+    Returns True if a row was updated, False if the request was not Open (or not found).
+    """
+    with connect() as conn:
+        cursor = conn.execute(
+            "UPDATE requests SET owner_id = ? WHERE request_id = ? AND status = 'Open'",
+            (owner_id, request_id),
+        )
+        conn.commit()
+    return cursor.rowcount == 1
+
+
+def close_request(request_id, resolution_note):
+    """Close an Open request with a resolution note. The owner is left as it is (even if none).
+
+    The WHERE clause only matches an Open request, so a second closure changes nothing.
+    Returns True if a row was updated, False if the request was not Open (or not found).
+    """
+    with connect() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE requests
+            SET status = 'Closed', resolution_note = ?
+            WHERE request_id = ? AND status = 'Open'
+            """,
+            (resolution_note, request_id),
+        )
+        conn.commit()
+    return cursor.rowcount == 1
 
 
 # ---------- practice data ----------
