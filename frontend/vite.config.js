@@ -13,4 +13,8 @@ export default defineConfig({
       '/api': 'http://127.0.0.1:8000',
     },
   },
+  // Frontend tests (npm test): run in a simulated browser page (jsdom), no backend needed.
+  test: {
+    environment: 'jsdom',
+  },
 })
