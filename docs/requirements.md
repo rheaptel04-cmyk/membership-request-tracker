@@ -25,6 +25,34 @@ with a note saying how it was solved.
    matching requests, newest first. After I refresh the page or restart the app, my requests
    are still there.
 
+## Stage 7 change request: Normal / Urgent priority
+
+Written before any code was changed (2026-12-12).
+
+**The request from staff:** mark requests as Normal or Urgent and filter the list by priority.
+Existing records start as Normal. Only Open requests may have their priority changed.
+
+**Acceptance criteria**
+
+6. **Old records are kept and become Normal.** After the upgrade, every request that already
+   existed has priority Normal, and its ID, member, category, summary, status, owner, resolution
+   note and created time are exactly what they were before. Running the upgrade a second time
+   changes nothing.
+7. **New requests default to Normal.** If I do not choose, a new request is Normal. I can pick
+   Urgent in the form. The API refuses any other value (for example "High", "urgent" or null)
+   with 422 and saves nothing.
+8. **Priority is visible.** The list and the detail view both show the priority.
+9. **Only Open requests can change priority.** On an Open request I can switch between Normal
+   and Urgent (`PATCH /api/requests/{id}/priority`). A Closed request answers 409 and keeps
+   its priority. An unknown request answers 404; a bad value answers 422.
+10. **The two filters work together.** The priority filter offers All, Normal and Urgent.
+    Status Open + priority Urgent shows only requests that are both Open and Urgent.
+11. **Nothing earlier breaks.** Creating, assigning, closing, the status filter, error messages
+    and data surviving a restart all still work (all earlier tests still pass).
+
+**Layers this touches:** database (new column + upgrade), API (create, list filter, new PATCH
+endpoint, responses), rules (allowed values), React (form, list, filter, detail), tests, docs.
+
 ## Screen sketch (text)
 
 ```
@@ -67,5 +95,5 @@ with a note saying how it was solved.
 | 5 | React screens: detail view | 3 | Done |
 | 6 | Assign/close: owner and close endpoints, detail view controls, decisions.md note | 4 | Done |
 | 7 | SQL practice: queries A to E, rollback, INSERT and DELETE exercises | 5 | Done |
-| 8 | Verification: full pytest suite, browser checks, one bug investigation | 6 | To do |
-| 9 | Later change: Normal/Urgent priority with a safe schema upgrade | 7 | To do |
+| 8 | Verification: full pytest suite, browser checks, one bug investigation | 6 | Done |
+| 9 | Later change: Normal/Urgent priority with a safe schema upgrade | 7 | Done |
