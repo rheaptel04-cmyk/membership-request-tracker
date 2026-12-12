@@ -115,6 +115,17 @@ tr.selected {
   color: #3e4c59;
 }
 
+/* Stage 7 priority: Normal stays quiet, Urgent stands out (text says it too, not only colour). */
+.badge.normal {
+  background: #eef1f4;
+  color: #3e4c59;
+}
+
+.badge.urgent {
+  background: #fde8e6;
+  color: #a1281c;
+}
+
 .detail dl {
   display: grid;
   grid-template-columns: max-content 1fr;

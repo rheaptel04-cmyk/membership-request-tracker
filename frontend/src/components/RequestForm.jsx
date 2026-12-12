@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { createRequest } from '../api.js'
 
 export const CATEGORIES = ['Contact update', 'Membership question', 'Document request']
+export const PRIORITIES = ['Normal', 'Urgent']
 
-const EMPTY = { member_ref: '', category: CATEGORIES[0], summary: '' }
+const EMPTY = { member_ref: '', category: CATEGORIES[0], summary: '', priority: 'Normal' }
 
 // The "New request" form. It holds the typed values in its own state (fields).
 // handleSubmit sends them to POST /api/requests.
@@ -56,6 +57,13 @@ export default function RequestForm({ onCreated }) {
         <select id="category" value={fields.category} onChange={(e) => update('category', e.target.value)}>
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+
+        <label htmlFor="priority">Priority</label>
+        <select id="priority" value={fields.priority} onChange={(e) => update('priority', e.target.value)}>
+          {PRIORITIES.map((p) => (
+            <option key={p} value={p}>{p}</option>
           ))}
         </select>
 

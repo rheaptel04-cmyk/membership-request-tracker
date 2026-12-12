@@ -6,11 +6,13 @@ import RequestDetail from './components/RequestDetail.jsx'
 
 // The whole page. App holds the state that several parts share:
 // - statusFilter: All, Open or Closed (kept when the list refreshes)
+// - priorityFilter: All, Normal or Urgent (combines with statusFilter)
 // - requests: the list rows, fetched from GET /api/requests
 // - selectedId: which request the detail view shows
 // - owners: the staff list for the owner dropdown, fetched once from GET /api/owners
 export default function App() {
   const [statusFilter, setStatusFilter] = useState('All')
+  const [priorityFilter, setPriorityFilter] = useState('All')
   const [requests, setRequests] = useState([])
   const [listLoading, setListLoading] = useState(true)
   const [listError, setListError] = useState('')
@@ -18,20 +20,20 @@ export default function App() {
   const [owners, setOwners] = useState([])
   const [ownersError, setOwnersError] = useState('')
 
-  // Fetch the list again from the API, using the current filter.
+  // Fetch the list again from the API, using the current filters.
   const loadRequests = useCallback(async () => {
     setListLoading(true)
     setListError('')
     try {
-      setRequests(await getRequests(statusFilter))
+      setRequests(await getRequests(statusFilter, priorityFilter))
     } catch (err) {
       setListError(err.message)
     } finally {
       setListLoading(false)
     }
-  }, [statusFilter])
+  }, [statusFilter, priorityFilter])
 
-  // Runs on first load and every time the filter changes.
+  // Runs on first load and every time a filter changes.
   useEffect(() => {
     loadRequests()
   }, [loadRequests])
@@ -60,6 +62,8 @@ export default function App() {
       <RequestList
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
+        priorityFilter={priorityFilter}
+        onPriorityFilterChange={setPriorityFilter}
         requests={requests}
         loading={listLoading}
         error={listError}

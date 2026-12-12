@@ -15,12 +15,13 @@ from fastapi import FastAPI, HTTPException
 
 from app import db
 from app.config import get_db_path
-from app.rules import CloseRequest, OwnerUpdate, RequestCreate, StatusFilter
+from app.rules import CloseRequest, OwnerUpdate, Priority, PriorityUpdate, RequestCreate, StatusFilter
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Ordinary startup only creates missing tables. It never deletes or reseeds data.
+    # Ordinary startup only creates missing tables and adds missing columns (the Stage 7
+    # priority upgrade). It never deletes or reseeds data.
     db.init_schema()
     print(f"Using database: {get_db_path()}")
     yield
@@ -50,12 +51,14 @@ def get_owners():
 
 
 @app.get("/api/requests")
-def get_requests(status: StatusFilter | None = None):
-    """List requests, newest first. ?status=Open or ?status=Closed filters; omit it for All.
+def get_requests(status: StatusFilter | None = None, priority: Priority | None = None):
+    """List requests, newest first.
 
-    FastAPI rejects any other status value with 422 before the query runs.
+    ?status=Open or ?status=Closed and ?priority=Normal or ?priority=Urgent filter the list;
+    leave one out for All. Both together means a request must match both.
+    FastAPI rejects any other value with 422 before the query runs.
     """
-    return db.list_requests(status)
+    return db.list_requests(status, priority)
 
 
 def find_request_or_404(request_id):
@@ -67,7 +70,7 @@ def find_request_or_404(request_id):
 
 
 def require_open(request):
-    """Business rule: only Open requests can be assigned, unassigned or closed (else 409)."""
+    """Business rule: only Open requests can be assigned, re-prioritised or closed (else 409)."""
     if request["status"] != "Open":
         raise closed_error(request["request_id"])
 
@@ -85,7 +88,7 @@ def get_request(request_id: int):
 @app.post("/api/requests", status_code=201)
 def create_request(payload: RequestCreate):
     """Create a request. The body has already passed the rules in app/rules.py (else 422)."""
-    return db.insert_request(payload.member_ref, payload.category, payload.summary)
+    return db.insert_request(payload.member_ref, payload.category, payload.summary, payload.priority)
 
 
 @app.patch("/api/requests/{request_id}/owner")
@@ -99,6 +102,20 @@ def update_owner(request_id: int, payload: OwnerUpdate):
     if payload.owner_id is not None and not db.owner_exists(payload.owner_id):
         raise HTTPException(status_code=422, detail=f"Owner {payload.owner_id} does not exist.")
     if not db.update_owner(request_id, payload.owner_id):
+        # Safety net: the UPDATE only matches Open rows, so if it was closed in the meantime, 409.
+        raise closed_error(request_id)
+    return db.get_request(request_id)
+
+
+@app.patch("/api/requests/{request_id}/priority")
+def update_priority(request_id: int, payload: PriorityUpdate):
+    """Stage 7: set an Open request to Normal or Urgent.
+
+    404 unknown request, 409 request is Closed, 422 any other priority value.
+    """
+    request = find_request_or_404(request_id)
+    require_open(request)
+    if not db.update_priority(request_id, payload.priority):
         # Safety net: the UPDATE only matches Open rows, so if it was closed in the meantime, 409.
         raise closed_error(request_id)
     return db.get_request(request_id)

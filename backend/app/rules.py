@@ -10,9 +10,12 @@ from pydantic import BaseModel, ConfigDict, StrictInt, StringConstraints
 
 CATEGORIES = ("Contact update", "Membership question", "Document request")
 STATUSES = ("Open", "Closed")
+PRIORITIES = ("Normal", "Urgent")
 
 Category = Literal["Contact update", "Membership question", "Document request"]
 StatusFilter = Literal["Open", "Closed"]
+# Stage 7: exactly these two values. "urgent", "High" or null are refused with 422.
+Priority = Literal["Normal", "Urgent"]
 
 # strip_whitespace trims first, so "   " becomes "" and then fails min_length=1.
 MemberRef = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
@@ -32,6 +35,7 @@ class RequestCreate(BaseModel):
     member_ref: MemberRef
     category: Category
     summary: Summary
+    priority: Priority = "Normal"  # optional; if it is left out the request is Normal
 
 
 class OwnerUpdate(BaseModel):
@@ -53,3 +57,11 @@ class CloseRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     resolution_note: ResolutionNote
+
+
+class PriorityUpdate(BaseModel):
+    """Body of PATCH /api/requests/{id}/priority: {"priority": "Normal"} or {"priority": "Urgent"}."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    priority: Priority

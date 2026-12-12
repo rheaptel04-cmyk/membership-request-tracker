@@ -9,6 +9,7 @@ const FIELD_NAMES = {
   owner_id: 'Owner',
   resolution_note: 'Resolution note',
   status: 'Status',
+  priority: 'Priority',
 }
 
 // Turn FastAPI's error body into one sentence a person can read.
@@ -55,10 +56,14 @@ export function getOwners() {
   return request('/api/owners')
 }
 
-// status is 'All', 'Open' or 'Closed'. All means: do not send a status at all.
-export function getRequests(status) {
-  const query = status === 'All' ? '' : `?status=${encodeURIComponent(status)}`
-  return request(`/api/requests${query}`)
+// status is 'All', 'Open' or 'Closed'; priority is 'All', 'Normal' or 'Urgent'.
+// All means: do not send that filter at all. Sending both means a request must match both.
+export function getRequests(status, priority = 'All') {
+  const params = new URLSearchParams()
+  if (status !== 'All') params.set('status', status)
+  if (priority !== 'All') params.set('priority', priority)
+  const query = params.toString()
+  return request(`/api/requests${query ? `?${query}` : ''}`)
 }
 
 export function getRequest(id) {
@@ -74,6 +79,14 @@ export function setOwner(id, ownerId) {
   return request(`/api/requests/${id}/owner`, {
     method: 'PATCH',
     body: JSON.stringify({ owner_id: ownerId }),
+  })
+}
+
+// priority is 'Normal' or 'Urgent'. Only Open requests can change (Closed answers 409).
+export function setPriority(id, priority) {
+  return request(`/api/requests/${id}/priority`, {
+    method: 'PATCH',
+    body: JSON.stringify({ priority }),
   })
 }
 

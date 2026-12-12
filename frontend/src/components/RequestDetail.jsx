@@ -1,24 +1,28 @@
 import { useEffect, useState } from 'react'
-import { closeRequest, getRequest, setOwner } from '../api.js'
+import { closeRequest, getRequest, setOwner, setPriority } from '../api.js'
 import { formatDate } from './RequestList.jsx'
+import { PRIORITIES } from './RequestForm.jsx'
 
 // The detail view for one request. It fetches the request from GET /api/requests/{id},
-// lets staff change the owner (PATCH .../owner) and close it with a note (POST .../close).
+// lets staff change the owner (PATCH .../owner), the priority (PATCH .../priority)
+// and close it with a note (POST .../close).
 // A Closed request is read-only: the controls are disabled.
 export default function RequestDetail({ requestId, owners, ownersError, onRetryOwners, onChanged, onClose }) {
   const [request, setRequest] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [ownerChoice, setOwnerChoice] = useState('') // '' means Unassigned
+  const [priorityChoice, setPriorityChoice] = useState('Normal')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false) // true while an owner or close call is running
   const [actionError, setActionError] = useState('')
   const [message, setMessage] = useState('')
 
-  // Put a request from the API on screen and match the dropdown to its owner.
+  // Put a request from the API on screen and match the dropdowns to its owner and priority.
   function show(saved) {
     setRequest(saved)
     setOwnerChoice(saved.owner_id === null ? '' : String(saved.owner_id))
+    setPriorityChoice(saved.priority)
   }
 
   async function load() {
@@ -63,6 +67,11 @@ export default function RequestDetail({ requestId, owners, ownersError, onRetryO
     runAction(() => setOwner(requestId, ownerId), 'Owner saved.')
   }
 
+  function handleSavePriority(event) {
+    event.preventDefault()
+    runAction(() => setPriority(requestId, priorityChoice), 'Priority saved.')
+  }
+
   async function handleCloseRequest(event) {
     event.preventDefault()
     if (!note.trim()) {
@@ -94,6 +103,7 @@ export default function RequestDetail({ requestId, owners, ownersError, onRetryO
             <dt>Member</dt><dd>{request.member_ref}</dd>
             <dt>Category</dt><dd>{request.category}</dd>
             <dt>Status</dt><dd><span className={`badge ${request.status.toLowerCase()}`}>{request.status}</span></dd>
+            <dt>Priority</dt><dd><span className={`badge ${request.priority.toLowerCase()}`}>{request.priority}</span></dd>
             <dt>Owner</dt><dd>{request.owner_name ?? 'Unassigned'}</dd>
             <dt>Created</dt><dd>{formatDate(request.created_at)}</dd>
             <dt>Summary</dt><dd>{request.summary}</dd>
@@ -122,6 +132,21 @@ export default function RequestDetail({ requestId, owners, ownersError, onRetryO
                 <button type="button" onClick={onRetryOwners}>Try again</button>
               </p>
             )}
+          </form>
+
+          <form onSubmit={handleSavePriority}>
+            <label htmlFor="detail-priority">Priority</label>
+            <select
+              id="detail-priority"
+              value={priorityChoice}
+              disabled={isClosed || busy}
+              onChange={(e) => setPriorityChoice(e.target.value)}
+            >
+              {PRIORITIES.map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+            <button type="submit" disabled={isClosed || busy}>Save priority</button>
           </form>
 
           {!isClosed && (
