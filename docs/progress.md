@@ -63,3 +63,26 @@ Each entry: the task, what passed, what failed, and the next step.
 - **Failed / not checked yet:** my own predictions (fill in "My prediction" before running) and
   running the SQL myself in `sqlite3` on my Mac.
 - **Next step:** Day 3, Stage 6 (test and debug) and Stage 7 (priority change).
+
+## 2026-12-12 — Stage 6: test and debug
+
+- **Task:** fill in the page 10 check table and investigate one bug on a Git branch.
+- **Passed:** every page 10 check (see `docs/test-results.md`, "Stage 6"). No real failure was
+  left, so a small UI bug was introduced on branch `stage6-bug-list-refresh`: the list did not
+  refresh after closing. Investigated with the network log and the stored row, fixed, and a
+  frontend test (`npm test`) added that fails on the bug and passes on the fix. Write-up:
+  `docs/bug-investigation.md`.
+- **New tool:** Vitest with jsdom for the frontend test, because backend tests cannot see the screen.
+- **Failed / not checked yet:** browser checks on my Mac; reproducing the bug myself.
+- **Next step:** Stage 7.
+
+## 2026-12-12 — Stage 7: priority change
+
+- **Task:** Normal/Urgent priority with a repeat-safe schema upgrade, on branch `stage7-priority`.
+  Acceptance criteria were written first (`docs/requirements.md`, 6 to 11).
+- **Passed:** upgrade on an existing database kept every row and made them Normal; second run
+  changed nothing. 98 backend tests (73 old ones as regression checks) and 2 frontend tests pass.
+  Browser workflow: create Urgent, combined filters, change while Open, close, 409 after closing,
+  kept after restart. Summary: `docs/priority-change.md`.
+- **Failed / not checked yet:** upgrading my own Mac database and the browser workflow on my Mac.
+- **Next step:** demo practice with `docs/demo-script.md`.

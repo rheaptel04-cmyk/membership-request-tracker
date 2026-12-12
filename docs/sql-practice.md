@@ -6,6 +6,15 @@ How to use this file: I wrote "My prediction" before running each query.
 (run by Claude on 2026-12-10). "How it compared" is for me to fill in.
 
 
+NOTE AFTER STAGE 7 (2026-12-12)
+-------------------------------
+
+The priority change added a ninth column, priority, at the end of the requests
+table (every practice row is Normal). So query A (SELECT *) now shows 9 columns
+instead of 8. Every other answer below is unchanged, because those queries name
+their columns.
+
+
 HOW TO RUN THE PRACTICE SAFELY
 ------------------------------
 
