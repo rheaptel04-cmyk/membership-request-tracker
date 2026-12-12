@@ -12,6 +12,9 @@
 | 2026-12-08 | Claude's cloud copy | `cd backend && source .venv/bin/activate && python -m pytest -v` | 38 passed, 0 failed | |
 | 2026-12-10 | Claude's cloud copy | same | 73 passed, 0 failed (adds 28 assign/close tests and 7 SQL practice tests) | |
 | 2026-12-10 | Claude's cloud copy | `cd frontend && npm run build` | Built with no errors | |
+| 2026-12-12 | Claude's cloud copy | `python -m pytest -v` | 98 passed, 0 failed (adds 25 priority tests) | |
+| 2026-12-12 | Claude's cloud copy | `cd frontend && npm test` | 2 passed (list refresh after close; combined filters) | |
+| 2026-12-12 | Claude's cloud copy | `cd frontend && npm run build` | Built with no errors | |
 
 ## Stage 1 manual checks
 
@@ -80,3 +83,39 @@ Claude ran these on 2026-12-10 with an automated browser after `python -m app.re
 | 5.1 | `python -m app.practice run` | A: 6 rows, 8 columns. B: Open 1, 2, 4, 6; Closed 3, 5. C: Closed 2, Open 4. D: 2 and 6 NULL; INNER JOIN drops 2 and 6. E: 6 then 5 | All exactly as expected (full output in `docs/sql-practice.md`) | Pass | |
 | 5.2 | Rollback block | Inside: owner 1. After ROLLBACK: NULL | (2, 1) then (2, None) | Pass | |
 | 5.3 | INSERT then targeted DELETE | New ID 7, 7 rows; then 1 deleted, 6 rows | As expected | Pass | |
+
+## Stage 6: the page 10 check table
+
+Claude ran everything on 2026-12-12 on the final code (after Stage 7). "API tests" means
+`python -m pytest -v`; test names are in `backend/tests/`. Browser checks were done with an
+automated browser after `python -m app.reset --yes`; the ones marked **still to do on my Mac**
+need my own eyes.
+
+| Check | Expected | Actual | Pass/Fail | How it was checked | Seen on my Mac |
+|-------|----------|--------|-----------|--------------------|----------------|
+| Valid creation | 201; one new Open record; survives restart | 201, Open, no owner, no note; still there after backend restart | Pass | `test_create_valid_request`, `test_full_workflow_survives_new_connection`, `test_priority_survives_backend_restart`; browser: create request 7, restart backend, reload | |
+| Invalid creation | Missing / spaces-only / too long / bad category rejected; no insert | 422 for each; request count unchanged | Pass | `test_create_rejects_invalid_input_without_saving`, `test_create_rejects_missing_field`, `test_create_rejects_other_priorities_without_saving` | |
+| Assignment | Valid owner and null accepted; unknown owner rejected without change | 200 for owner and null; 422 for owner 99, row unchanged | Pass | `test_assign_open_request`, `test_unassign_with_null`, `test_assign_unknown_owner_is_422_and_changes_nothing` | |
+| Closure | Valid note closes; blank / too long rejected; failed action keeps values | Closes with note, owner kept; 422 for blank and 501 chars, still Open | Pass | `test_close_open_request_keeps_owner`, `test_close_bad_note_is_422_and_stays_open` | |
+| Closed record | Repeat close and owner change return 409 without mutation | 409 for both (and for priority), first note and owner kept | Pass | `test_second_closure_is_409_and_keeps_first_note`, `test_assign_closed_request_is_409_and_changes_nothing`, `test_change_priority_of_closed_request_is_409_and_changes_nothing` | |
+| Unknown request | Detail, assignment, closure return 404 | 404 for each (and priority) | Pass | `test_detail_unknown_id_is_404`, `test_assign_unknown_request_is_404`, `test_close_unknown_request_is_404`, `test_change_priority_unknown_request_is_404` | |
+| Filtering and ordering | Correct subset, newest first, `[]` for no matches | Correct; ties broken by ID; `[]` when empty. Browser: Open + Urgent showed only 7; Closed + Urgent showed "No requests match this filter." | Pass | `test_list_filtered_by_status`, `test_list_breaks_created_at_ties_by_request_id`, `test_list_empty_is_empty_array`, `test_priority_filter_alone_and_combined_with_status`; browser | |
+| Browser failure | Backend down: readable error, inputs kept, retry works | "The server is unavailable (HTTP 502). Check that the backend is running."; M301 / "Backend down test" kept; Submit enabled; after restart "Request 8 saved." | Pass | Browser: stop backend, Submit, restart, Submit | **Still to do on my Mac** |
+| Persistence and display | Saved record and resolution visible after refresh and restart | Request 7 still Closed, Urgent, with its note after backend restart and reload | Pass | Browser | **Still to do on my Mac** |
+| Usability | Labels readable; keyboard reaches controls; loading and empty states clear | Every field has a visible label. Tab order: Member reference → Category → Priority → Summary → Submit → Show → Priority filter → View buttons. "Loading requests…" and "No requests match this filter." shown | Pass | Browser (Tab key) | **Still to do on my Mac** (try Tab and Enter myself) |
+| Bug regression | List refreshes after closing | Fails on the bug, passes on the fix | Pass | `npm test`; see `docs/bug-investigation.md` | |
+
+## Stage 7: priority change
+
+Full details in `docs/priority-change.md`.
+
+| # | Steps | Expected | Actual (Claude's cloud copy, 2026-12-12) | Pass/Fail | Seen on my Mac |
+|---|-------|----------|-------------------------------------------|-----------|----------------|
+| 7.1 | `python -m app.upgrade` on a pre-Stage-7 database with 6 requests | Column added, copy saved, every original field unchanged, all Normal | "Added the priority column", copy at `data/tracker.before-priority.db`, "Original fields unchanged for every request: YES", `{'Normal': 6}` | Pass | |
+| 7.2 | Run `python -m app.upgrade` again | Harmless | "The priority column is already there. Nothing was changed." | Pass | |
+| 7.3 | Create M300 as Urgent | 201, Urgent in list | Request 7, Urgent | Pass | |
+| 7.4 | Show = Open, Priority = Urgent | Only Open + Urgent | Only 7 | Pass | |
+| 7.5 | Change 7 to Normal and back while Open | 200, list updates | As expected | Pass | |
+| 7.6 | Close 7, then try to change priority (UI and API) | UI control disabled; API 409, still Urgent | Disabled; 409 | Pass | |
+| 7.7 | Restart backend, reload | Priority kept | Still Urgent | Pass | |
+| 7.8 | POST with `"priority": "High"` | 422, nothing saved | 422 (`test_create_rejects_other_priorities_without_saving`) | Pass | |

@@ -36,10 +36,17 @@ CREATE TABLE IF NOT EXISTS requests (
 );
 """
 
+# Stage 7 upgrade: the priority column. SQLite fills every existing row with the DEFAULT, so
+# old records become Normal without being rewritten. The CHECK allows only the two values.
+PRIORITY_COLUMN_SQL = (
+    "ALTER TABLE requests ADD COLUMN priority TEXT NOT NULL DEFAULT 'Normal' "
+    "CHECK (priority IN ('Normal', 'Urgent'))"
+)
+
 # Used by every query that returns requests: adds owner_name through the relationship.
 REQUEST_SELECT = """
 SELECT r.request_id, r.member_ref, r.category, r.summary, r.status,
-       r.owner_id, o.display_name AS owner_name, r.resolution_note, r.created_at
+       r.priority, r.owner_id, o.display_name AS owner_name, r.resolution_note, r.created_at
 FROM requests AS r
 LEFT JOIN owners AS o ON o.owner_id = r.owner_id
 """
@@ -90,10 +97,45 @@ def connect():
 
 
 def init_schema():
-    """Create the tables if they do not exist yet. Existing data is never touched."""
+    """Create the tables if they do not exist yet, then apply upgrades. Data is never deleted."""
     with connect() as conn:
         conn.executescript(SCHEMA)
         conn.commit()
+    upgrade_schema()
+
+
+# ---------- schema upgrade (Stage 7) ----------
+
+def has_priority_column():
+    with connect() as conn:
+        columns = [row["name"] for row in conn.execute("PRAGMA table_info(requests)")]
+    return "priority" in columns
+
+
+def backup_path():
+    """Where the copy made before the priority upgrade is kept, e.g. data/tracker.before-priority.db."""
+    path = get_db_path()
+    return path.with_name(f"{path.stem}.before-priority{path.suffix}")
+
+
+def upgrade_schema():
+    """Add the priority column if it is missing. Safe to run any number of times.
+
+    - If the column is already there, nothing happens and False is returned.
+    - Otherwise a copy of the database file is saved first (see backup_path), then the column
+      is added with ALTER TABLE. No row is deleted or re-inserted, so IDs, owners, statuses and
+      resolution notes stay exactly as they were. Returns True.
+    """
+    if has_priority_column():
+        return False
+    with connect() as conn:
+        # sqlite3's backup() makes a consistent copy even while the file is in use.
+        with sqlite3.connect(backup_path()) as copy:
+            conn.backup(copy)
+        copy.close()
+        conn.execute(PRIORITY_COLUMN_SQL)
+        conn.commit()
+    return True
 
 
 def utc_now_iso():
@@ -111,13 +153,19 @@ def list_owners():
     return [dict(row) for row in rows]
 
 
-def list_requests(status=None):
-    """Return requests newest first. If status is given, only that status is returned."""
-    sql = REQUEST_SELECT
+def list_requests(status=None, priority=None):
+    """Return requests newest first. status and/or priority narrow the list; both must match."""
+    conditions = []
     params = []
     if status is not None:
-        sql += " WHERE r.status = ?"
+        conditions.append("r.status = ?")
         params.append(status)
+    if priority is not None:
+        conditions.append("r.priority = ?")
+        params.append(priority)
+    sql = REQUEST_SELECT
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
     sql += " ORDER BY r.created_at DESC, r.request_id DESC"
     with connect() as conn:
         rows = conn.execute(sql, params).fetchall()
@@ -140,7 +188,7 @@ def get_request(request_id):
 
 # ---------- writes ----------
 
-def insert_request(member_ref, category, summary):
+def insert_request(member_ref, category, summary, priority="Normal"):
     """Save a new request and return the stored record.
 
     The inputs are already validated and trimmed by app.rules. The server decides the
@@ -151,10 +199,10 @@ def insert_request(member_ref, category, summary):
         cursor = conn.execute(
             """
             INSERT INTO requests
-                (member_ref, category, summary, status, owner_id, resolution_note, created_at)
-            VALUES (?, ?, ?, 'Open', NULL, NULL, ?)
+                (member_ref, category, summary, priority, status, owner_id, resolution_note, created_at)
+            VALUES (?, ?, ?, ?, 'Open', NULL, NULL, ?)
             """,
-            (member_ref, category, summary, utc_now_iso()),
+            (member_ref, category, summary, priority, utc_now_iso()),
         )
         conn.commit()
         new_id = cursor.lastrowid
@@ -171,6 +219,21 @@ def update_owner(request_id, owner_id):
         cursor = conn.execute(
             "UPDATE requests SET owner_id = ? WHERE request_id = ? AND status = 'Open'",
             (owner_id, request_id),
+        )
+        conn.commit()
+    return cursor.rowcount == 1
+
+
+def update_priority(request_id, priority):
+    """Set the priority (Normal or Urgent) of an Open request.
+
+    Like update_owner, the WHERE clause only matches an Open request, so a Closed one keeps
+    its priority. Returns True if a row was updated, False if the request was not Open.
+    """
+    with connect() as conn:
+        cursor = conn.execute(
+            "UPDATE requests SET priority = ? WHERE request_id = ? AND status = 'Open'",
+            (priority, request_id),
         )
         conn.commit()
     return cursor.rowcount == 1

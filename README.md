@@ -7,10 +7,10 @@ are fictional.
 - **Frontend:** React + Vite (JavaScript), in `frontend/`
 - **Backend:** Python + FastAPI, in `backend/`
 - **Database:** SQLite through Python's built-in `sqlite3`, stored in `data/tracker.db`
-- **Tests:** pytest, in `backend/tests/`
+- **Tests:** pytest, in `backend/tests/`; one Vitest file for the frontend, `frontend/src/App.test.jsx`
 
-Current progress: Stages 1 to 5 are done (setup, database and API, screens, assign and close,
-SQL practice). See `docs/progress.md`.
+Current progress: all seven stages are done (setup, database and API, screens, assign and close,
+SQL practice, test and debug, Normal/Urgent priority change). See `docs/progress.md`.
 
 ---
 
@@ -32,7 +32,8 @@ Installed packages and their exact versions:
 
 - Backend (`backend/requirements.txt`): fastapi 0.165.2, uvicorn 0.56.0, pytest 9.2.0, httpx2 2.18.1
 - Frontend (`frontend/package.json`, locked in `frontend/package-lock.json`): react 19.3.1,
-  react-dom 19.3.1, vite 8.4.1, @vitejs/plugin-react 6.3.1
+  react-dom 19.3.1, vite 8.4.1, @vitejs/plugin-react 6.3.1; for the frontend test only:
+  vitest 5.1, jsdom 31.2, @testing-library/react 16.3
 
 Python's `sqlite3` module is part of Python itself, so there is nothing extra to install. Check it with:
 
@@ -115,13 +116,29 @@ this setup needs internet access once the dependencies are installed.
   `backend/app/config.py` from the code's own location, so the server, seed and reset commands
   always use the same file whatever folder you run them from.
 - It is created automatically on first start or first seed, and it is ignored by Git.
-- Starting the backend only creates missing tables. It never deletes or replaces data.
+- Starting the backend only creates missing tables and adds missing columns (the priority
+  upgrade below). It never deletes or replaces data.
+
+### Upgrading an older database (Stage 7 priority)
+
+A database made before Stage 7 has no `priority` column. You do **not** reset it. Run:
+
+```bash
+python -m app.upgrade        # from backend/, virtual environment active
+```
+
+It adds the column with `ALTER TABLE` (every existing request becomes Normal), after first saving
+a copy of the file as `data/tracker.before-priority.db`. It prints the number of requests before
+and after and whether every request's original fields are unchanged. Running it a second time
+prints "The priority column is already there. Nothing was changed." The backend runs the same
+upgrade on start-up, so an old database never breaks the app. Details: `docs/priority-change.md`.
 
 Run these from `backend/` with the virtual environment active:
 
 | Command | What it does | Safe? |
 |---------|--------------|-------|
 | `python -m app.seed` | Adds the 3 fictional staff and 6 practice requests (assignment page 8) if they are missing. Running it again adds nothing and does not overwrite your changes. | Yes |
+| `python -m app.upgrade` | Adds the priority column if it is missing (copy saved first), then compares every row before and after. Repeat-safe. | Yes |
 | `python -m app.show` | Prints the absolute database path and how many owners and requests it holds. | Yes |
 | `python -m app.show 7` | Prints the absolute database path and the stored row for request 7. | Yes |
 | `python -m app.reset` | Only explains what reset would do. | Yes |
@@ -146,6 +163,15 @@ python -m pytest -v
 Each test uses its own temporary database file (set through the `TRACKER_DB_PATH` environment
 variable in `backend/tests/conftest.py`), so running the tests never changes `data/tracker.db`.
 
+Frontend test (renders the real page in a simulated browser with a fake API, no backend needed;
+it checks the list refreshes after closing a request, the Stage 6 bug, and that the status and
+priority filters are sent together):
+
+```bash
+cd frontend
+npm test
+```
+
 To check the frontend compiles:
 
 ```bash
@@ -161,15 +187,17 @@ npm run build
 | Frontend API calls and error messages | `frontend/src/api.js` |
 | Page layout and shared state (filter, selected request) | `frontend/src/App.jsx` |
 | New request form | `frontend/src/components/RequestForm.jsx` |
-| Request list and status filter | `frontend/src/components/RequestList.jsx` |
-| Detail view, assign and close | `frontend/src/components/RequestDetail.jsx` |
+| Request list, status and priority filters | `frontend/src/components/RequestList.jsx` |
+| Detail view: assign, change priority, close | `frontend/src/components/RequestDetail.jsx` |
 | Proxy to the backend | `frontend/vite.config.js` |
 | API entry point and endpoints | `backend/app/main.py` |
 | Business rules for incoming data | `backend/app/rules.py` |
-| Open-only rule for assign/close (409) | `require_open()` in `backend/app/main.py` |
+| Open-only rule for assign/priority/close (409) | `require_open()` in `backend/app/main.py` |
 | All SQL and the database connection | `backend/app/db.py` |
 | Database path | `backend/app/config.py` |
 | Seed, reset and inspect commands | `backend/app/seed.py`, `reset.py`, `show.py` |
+| Priority schema upgrade | `upgrade_schema()` in `backend/app/db.py`; command `backend/app/upgrade.py` |
+| Frontend test | `frontend/src/App.test.jsx` |
 | SQL practice on a disposable copy | `backend/app/practice.py` |
 | Tests | `backend/tests/` |
 | Notes (requirements, decisions, progress, test results, SQL practice) | `docs/` |
@@ -181,17 +209,17 @@ npm run build
 |-----------------|--------|
 | `GET /api/health` | `{"status": "ok", ...}` when the backend is running |
 | `GET /api/owners` | The three fictional staff members |
-| `GET /api/requests` | All requests, newest first (`created_at` desc, then `request_id` desc). `?status=Open` or `?status=Closed` filters. `[]` when nothing matches. Any other status is 422. |
+| `GET /api/requests` | All requests, newest first (`created_at` desc, then `request_id` desc). `?status=Open` or `?status=Closed` and `?priority=Normal` or `?priority=Urgent` filter; both together must both match. `[]` when nothing matches. Any other value is 422. |
 | `GET /api/requests/{id}` | One request, or 404 |
-| `POST /api/requests` | Body `{"member_ref", "category", "summary"}`. Returns 201 and the saved request. Invalid or extra fields return 422 and nothing is saved. |
-
+| `POST /api/requests` | Body `{"member_ref", "category", "summary"}` plus optional `"priority"` (`Normal`, the default, or `Urgent`). Returns 201 and the saved request. Invalid or extra fields return 422 and nothing is saved. |
 | `PATCH /api/requests/{id}/owner` | Body `{"owner_id": 2}` or `{"owner_id": null}` (Unassigned). Open requests only. Returns 200 and the updated request. |
+| `PATCH /api/requests/{id}/priority` | Body `{"priority": "Urgent"}` or `{"priority": "Normal"}`. Open requests only. Returns 200 and the updated request. |
 | `POST /api/requests/{id}/close` | Body `{"resolution_note": "..."}` (1-500 characters after trimming). Open requests only; the owner is kept, even if none. Returns 200 and the updated request. |
 
 Errors: **422** invalid fields or an unknown owner, **404** unknown request, **409** the request is
 already Closed. Failed actions never change the stored record.
 
-Every request in a response includes `owner_name` (null when unassigned).
+Every request in a response includes `priority` and `owner_name` (null when unassigned).
 
 ## 8. Limitations
 
@@ -199,4 +227,9 @@ Every request in a response includes `owner_name` (null when unassigned).
 - Closed requests are read-only: there is no reopen, edit or delete.
 - The disabled Submit button stops ordinary double clicks, but it does not guarantee that a
   retried request can never create a duplicate.
-- The priority change (Stage 7) is not built yet.
+- Priority has only two values and cannot be changed after closing (by design).
+- The schema upgrade handles exactly one change (the priority column). A real system would use a
+  migration tool that numbers each change.
+- Only the backend has thorough automated tests. The frontend has two focused tests; the rest of
+  the browser behaviour is checked by hand (`docs/test-results.md`).
+- SQLite is fine for one local user; many staff at once would need a server database.

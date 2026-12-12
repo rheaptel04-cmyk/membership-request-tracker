@@ -22,10 +22,13 @@ def rows(conn, label):
     return practice.run_query(conn, practice.QUERIES[label])[1]
 
 
-def test_query_a_six_rows_eight_columns(conn):
+def test_query_a_six_rows_nine_columns(conn):
+    # Page 11: the exercises used the original eight columns; Stage 7 adds priority as the ninth.
     columns, result = practice.run_query(conn, practice.QUERIES["A"])
     assert len(result) == 6
-    assert len(columns) == 8
+    assert len(columns) == 9
+    assert columns[-1] == "priority"
+    assert {row[-1] for row in result} == {"Normal"}
 
 
 def test_query_b_open_and_closed(conn):

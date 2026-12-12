@@ -53,3 +53,25 @@ FastAPI sends errors in two shapes: a plain sentence (404, 409, unknown owner) o
 problems (422 from validation). `frontend/src/api.js` (`readableError`) turns both into one
 readable sentence, and a stopped backend becomes "The server is unavailable ... Check that the
 backend is running."
+
+## 5. A frontend test for a frontend bug (Stage 6)
+
+The Stage 6 bug was in the screen, not the API, so the backend tests kept passing while it was
+there. I added Vitest with a simulated browser page (jsdom) and one focused test in
+`frontend/src/App.test.jsx`. It uses a fake API, so it runs in a second and needs no backend.
+I did not add a full browser-automation suite; the other browser checks stay manual.
+
+## 6. Upgrade the schema instead of resetting (Stage 7)
+
+The priority column is added with `ALTER TABLE ... ADD COLUMN ... DEFAULT 'Normal'` only when it
+is missing, after saving a copy of the database. A reset would have deleted staff's records.
+The `CREATE TABLE` text keeps the original eight columns, so new and old databases both go
+through the same upgrade step; that way the upgrade is exercised on every start and in every
+test, not only once. The backend runs the upgrade on start-up so an old database cannot break the
+app, and `python -m app.upgrade` lets me run it by hand and see the before/after comparison.
+
+## 7. Priority rule lives in the backend, like the Open/Closed rule (Stage 7)
+
+`PATCH /api/requests/{id}/priority` uses the same `require_open()` check (409) and the same
+`WHERE ... AND status = 'Open'` safety net as assign and close. The detail view disables the
+priority control for Closed requests, but only as a convenience.

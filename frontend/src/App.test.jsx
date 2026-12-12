@@ -15,23 +15,26 @@ const OWNERS = [{ owner_id: 1, display_name: 'Alex Patel' }]
 function makeFakeApi() {
   const rows = [
     { request_id: 2, member_ref: 'M101', category: 'Membership question', summary: 'Renewal date',
-      status: 'Open', priority: 'Normal', owner_id: null, owner_name: null, resolution_note: null,
+      status: 'Open', priority: 'Urgent', owner_id: null, owner_name: null, resolution_note: null,
       created_at: '2026-11-02T09:00:00Z' },
     { request_id: 1, member_ref: 'M100', category: 'Contact update', summary: 'New address',
       status: 'Open', priority: 'Normal', owner_id: 1, owner_name: 'Alex Patel', resolution_note: null,
       created_at: '2026-11-01T09:00:00Z' },
   ]
   const calls = []
+  const urls = []
   const reply = (status, body) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
   const fetch = vi.fn((url, options = {}) => {
     const method = options.method || 'GET'
     const { pathname, searchParams } = new URL(url, 'http://localhost')
     calls.push(`${method} ${pathname}`)
+    urls.push(url)
     if (method === 'GET' && pathname === '/api/owners') return reply(200, OWNERS)
     if (method === 'GET' && pathname === '/api/requests') {
       const status = searchParams.get('status')
-      return reply(200, rows.filter((r) => !status || r.status === status))
+      const priority = searchParams.get('priority')
+      return reply(200, rows.filter((r) => (!status || r.status === status) && (!priority || r.priority === priority)))
     }
     const match = pathname.match(/^\/api\/requests\/(\d+)(\/close)?$/)
     const row = match && rows.find((r) => r.request_id === Number(match[1]))
@@ -43,7 +46,7 @@ function makeFakeApi() {
     }
     return reply(404, { detail: 'Not found' })
   })
-  return { fetch, calls }
+  return { fetch, calls, urls }
 }
 
 afterEach(() => {
@@ -81,4 +84,20 @@ test('closing a request refreshes the list so the row shows Closed', async () =>
   })
   // ...and the list row must now say Closed, without a page reload.
   await waitFor(() => expect(listStatus(1)).toBe('Closed'))
+})
+
+// Stage 7: the priority filter combines with the status filter in one API call.
+test('status and priority filters are sent together and narrow the list', async () => {
+  const api = makeFakeApi()
+  vi.stubGlobal('fetch', api.fetch)
+  render(<App />)
+  await screen.findByRole('button', { name: 'View request 1' })
+
+  fireEvent.change(screen.getByLabelText('Show'), { target: { value: 'Open' } })
+  fireEvent.change(screen.getByLabelText('Priority', { selector: '#priority-filter' }), { target: { value: 'Urgent' } })
+
+  await waitFor(() => expect(api.urls.at(-1)).toBe('/api/requests?status=Open&priority=Urgent'))
+  // Only request 2 is both Open and Urgent.
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'View request 1' })).toBeNull())
+  expect(screen.getByRole('button', { name: 'View request 2' })).toBeTruthy()
 })

@@ -71,6 +71,7 @@ def test_detail_returns_record(seeded, client):
         "category": "Membership question",
         "summary": "Practice request 4",
         "status": "Open",
+        "priority": "Normal",  # Stage 7: existing records are Normal
         "owner_id": 2,
         "owner_name": "Jamie Lee",
         "resolution_note": None,
