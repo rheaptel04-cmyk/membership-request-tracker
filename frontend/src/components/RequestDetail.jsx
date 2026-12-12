@@ -40,14 +40,14 @@ export default function RequestDetail({ requestId, owners, ownersError, onRetryO
 
   // Run one change against the API. On success, show the updated request and refresh the list.
   // On failure, show the error; the stored record was not changed.
-  async function runAction(action, successText) {
+  async function runAction(action, successText, refreshList = true) {
     setBusy(true)
     setActionError('')
     setMessage('')
     try {
       show(await action())
       setMessage(successText)
-      onChanged()
+      if (refreshList) onChanged()
       return true
     } catch (err) {
       setActionError(err.message)
@@ -70,7 +70,8 @@ export default function RequestDetail({ requestId, owners, ownersError, onRetryO
       setActionError('A resolution note is required to close a request.')
       return
     }
-    const closed = await runAction(() => closeRequest(requestId, note), 'Request closed.')
+    // The detail view already shows the closed request, so skip the list refresh.
+    const closed = await runAction(() => closeRequest(requestId, note), 'Request closed.', false)
     if (closed) setNote('')
   }
 
